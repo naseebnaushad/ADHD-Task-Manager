@@ -1,0 +1,47 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: adhd-task-manager-mongo
+    restart: always
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password123
+      MONGO_INITDB_DATABASE: adhd_task_manager
+
+  backend:
+    build: ./backend
+    container_name: adhd-task-manager-backend
+    restart: always
+    ports:
+      - "8001:8001"
+    depends_on:
+      - mongodb
+    environment:
+      - MONGO_URL=mongodb://admin:password123@mongodb:27017/adhd_task_manager?authSource=admin
+      - DB_NAME=adhd_task_manager
+      - CORS_ORIGINS=http://localhost:3000,https://yourdomain.com
+    volumes:
+      - ./backend:/app
+
+  frontend:
+    build: ./frontend
+    container_name: adhd-task-manager-frontend
+    restart: always
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    environment:
+      - REACT_APP_BACKEND_URL=http://localhost:8001
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+
+volumes:
+  mongodb_data:
