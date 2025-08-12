@@ -320,15 +320,16 @@ async def get_session_dashboard(session_id: str):
     for task_id in task_ids:
         task = await db.tasks.find_one({"id": task_id})
         if task:
-            tasks.append(task)
+            tasks.append(Task(**task))
     
-    time_entries = await db.time_entries.find({"session_id": session_id}).to_list(1000)
+    time_entries_raw = await db.time_entries.find({"session_id": session_id}).to_list(1000)
+    time_entries = [TimeEntry(**entry) for entry in time_entries_raw]
     
-    completed_tasks = [t for t in tasks if t.get("is_completed")]
-    total_time = sum(entry.get("duration", 0) for entry in time_entries)
+    completed_tasks = [t for t in tasks if t.is_completed]
+    total_time = sum(entry.duration for entry in time_entries)
     
     return {
-        "session": session,
+        "session": Session(**session),
         "total_tasks": len(tasks),
         "completed_tasks": len(completed_tasks),
         "remaining_tasks": len(tasks) - len(completed_tasks),
